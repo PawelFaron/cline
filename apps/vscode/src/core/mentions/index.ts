@@ -1,3 +1,4 @@
+import { imageMediaTypeFromExtension } from "@cline/shared"
 import { diagnosticsToProblemsString } from "@integrations/diagnostics"
 import { extractTextFromFile } from "@integrations/misc/extract-text"
 import { openFile } from "@integrations/misc/open-file"
@@ -19,8 +20,6 @@ import { isDirectory } from "@/utils/fs"
 import { getCwd } from "@/utils/path"
 import { FileContextTracker } from "../context/context-tracking/FileContextTracker"
 import type { WorkspaceRootManager } from "../workspace"
-
-const NATIVE_IMAGE_EXTENSIONS = new Set([".gif", ".jpeg", ".jpg", ".png", ".webp"])
 
 export async function openMention(mention?: string): Promise<void> {
 	if (!mention) {
@@ -343,7 +342,7 @@ async function getFileOrFolderContent(mentionPath: string, cwd: string): Promise
 		if (stats.isFile()) {
 			const isBinary = await isBinaryFile(absPath).catch(() => false)
 			if (isBinary) {
-				if (NATIVE_IMAGE_EXTENSIONS.has(path.extname(absPath).toLowerCase())) {
+				if (imageMediaTypeFromExtension(path.extname(absPath))) {
 					return `(Image file. To inspect it visually, call read_files with the absolute path "${absPath}". It will attach the image as native visual input.)`
 				}
 				return "(Binary file, unable to display content)"

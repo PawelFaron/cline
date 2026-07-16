@@ -3,12 +3,22 @@ import {
 	createMediaBudgetState,
 	imageBase64DecodedByteLength,
 	imageBase64LengthForDecodedBytes,
+	imageMediaTypeFromExtension,
 	isCanonicalBase64,
 	validateAndReserveImageMedia,
 	validateImageMedia,
 } from "./media";
 
 describe("image media validation", () => {
+	it("maps supported file extensions to image MIME types", () => {
+		expect(imageMediaTypeFromExtension(".PNG")).toBe("image/png");
+		expect(imageMediaTypeFromExtension("jpg")).toBe("image/jpeg");
+		expect(imageMediaTypeFromExtension(".jpeg")).toBe("image/jpeg");
+		expect(imageMediaTypeFromExtension(".gif")).toBe("image/gif");
+		expect(imageMediaTypeFromExtension("webp")).toBe("image/webp");
+		expect(imageMediaTypeFromExtension(".bmp")).toBeUndefined();
+	});
+
 	it("accepts raw canonical base64 for supported image types", () => {
 		const result = validateImageMedia("image/png", "aGVsbG8=");
 

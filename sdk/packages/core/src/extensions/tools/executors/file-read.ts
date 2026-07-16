@@ -12,6 +12,7 @@ import {
 	type AgentToolContext,
 	DEFAULT_MAX_IMAGE_BASE64_BYTES,
 	imageFileMaxDecodedBytesForBase64Limit,
+	imageMediaTypeFromExtension,
 } from "@cline/shared";
 import { resolveExistingFilePath } from "@cline/shared/storage";
 import type { ReadFileRequest } from "../schemas";
@@ -21,14 +22,6 @@ import {
 	MAX_READ_LINES,
 	MAX_READ_OUTPUT_CHARS,
 } from "./output-limits";
-
-const IMAGE_MEDIA_TYPES = new Map<string, string>([
-	[".gif", "image/gif"],
-	[".png", "image/png"],
-	[".jpg", "image/jpeg"],
-	[".jpeg", "image/jpeg"],
-	[".webp", "image/webp"],
-]);
 
 // Keep filesystem reads within the same encoded-image limit enforced when the
 // provider request is built. Reading a larger image would only base64-encode it
@@ -228,7 +221,7 @@ export function createFileReadExecutor(
 		// the caller's string has a regular space).
 		const resolvedPath = resolveExistingFilePath(initialPath) ?? initialPath;
 		const extension = path.extname(resolvedPath).toLowerCase();
-		const imageMediaType = IMAGE_MEDIA_TYPES.get(extension);
+		const imageMediaType = imageMediaTypeFromExtension(extension);
 
 		// Check if file exists
 		const stat = await fs.stat(resolvedPath);

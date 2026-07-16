@@ -207,6 +207,19 @@ Module.prototype.require = function (id) {
 			buildClineSystemPrompt: () => "",
 			createTool: (tool) => tool,
 			formatDisplayUserInput: (input) => (typeof input === "string" ? input : JSON.stringify(input)),
+			imageMediaTypeFromExtension: (extension) => {
+				const normalized = String(extension || "")
+					.trim()
+					.toLowerCase()
+				const dotted = normalized.startsWith(".") ? normalized : `.${normalized}`
+				return {
+					".gif": "image/gif",
+					".jpeg": "image/jpeg",
+					".jpg": "image/jpeg",
+					".png": "image/png",
+					".webp": "image/webp",
+				}[dotted]
+			},
 		}
 	}
 

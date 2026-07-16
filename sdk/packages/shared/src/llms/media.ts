@@ -8,6 +8,56 @@ export const SUPPORTED_IMAGE_MEDIA_TYPES = [
 	"image/webp",
 ] as const;
 
+export type SupportedImageMediaType =
+	(typeof SUPPORTED_IMAGE_MEDIA_TYPES)[number];
+
+export const SUPPORTED_IMAGE_FILE_EXTENSIONS = [
+	".gif",
+	".jpeg",
+	".jpg",
+	".png",
+	".webp",
+] as const;
+
+export type SupportedImageFileExtension =
+	(typeof SUPPORTED_IMAGE_FILE_EXTENSIONS)[number];
+
+const SUPPORTED_IMAGE_FILE_EXTENSION_SET: ReadonlySet<string> = new Set(
+	SUPPORTED_IMAGE_FILE_EXTENSIONS,
+);
+
+const IMAGE_MEDIA_TYPE_BY_EXTENSION: Readonly<
+	Record<SupportedImageFileExtension, SupportedImageMediaType>
+> = {
+	".gif": "image/gif",
+	".jpeg": "image/jpeg",
+	".jpg": "image/jpeg",
+	".png": "image/png",
+	".webp": "image/webp",
+};
+
+/**
+ * Resolve a supported image MIME type from a file extension. The input may be
+ * supplied with or without a leading dot and is matched case-insensitively.
+ */
+export function imageMediaTypeFromExtension(
+	extension: string,
+): SupportedImageMediaType | undefined {
+	const normalized = extension.trim().toLowerCase();
+	if (!normalized) return undefined;
+	const dotted = normalized.startsWith(".") ? normalized : `.${normalized}`;
+	if (!isSupportedImageFileExtension(dotted)) {
+		return undefined;
+	}
+	return IMAGE_MEDIA_TYPE_BY_EXTENSION[dotted];
+}
+
+export function isSupportedImageFileExtension(
+	extension: string,
+): extension is SupportedImageFileExtension {
+	return SUPPORTED_IMAGE_FILE_EXTENSION_SET.has(extension);
+}
+
 export const DEFAULT_MAX_IMAGE_BASE64_BYTES = 5 * 1024 * 1024;
 export const DEFAULT_MAX_IMAGE_ENCODED_BYTES = DEFAULT_MAX_IMAGE_BASE64_BYTES;
 export const DEFAULT_MAX_IMAGE_DECODED_BYTES = 6 * 1024 * 1024;

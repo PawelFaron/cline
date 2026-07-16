@@ -99,6 +99,7 @@ console.log('Hello World');
 
 		it("should direct image mentions to native visual reading", async () => {
 			const text = "Check @/image.png"
+			const absoluteImagePath = path.resolve(cwd, "image.png")
 
 			fsStatStub.resolves({ isFile: () => true, isDirectory: () => false })
 			isBinaryFileStub.resolves(true)
@@ -108,7 +109,7 @@ console.log('Hello World');
 			const expectedOutput = `Check 'image.png' (see below for file content)
 
 <file_content path="image.png">
-(Image file. To inspect it visually, call read_files with the absolute path "/test/project/image.png". It will attach the image as native visual input.)
+(Image file. To inspect it visually, call read_files with the absolute path "${absoluteImagePath}". It will attach the image as native visual input.)
 </file_content>`
 
 			expect(result).to.equal(expectedOutput)
