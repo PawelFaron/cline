@@ -1,6 +1,10 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import {
+	DEFAULT_MAX_IMAGE_BASE64_BYTES,
+	imageFileMaxDecodedBytesForBase64Limit,
+} from "@cline/shared";
 import { describe, expect, it } from "vitest";
 import { createFileReadExecutor } from "./file-read";
 
@@ -227,7 +231,7 @@ describe("createFileReadExecutor", () => {
 			expect(result).toEqual([
 				{
 					type: "text",
-					text: "Successfully read image",
+					text: `Successfully read image from ${filePath}. The image is attached below as native visual input; analyze it directly.`,
 				},
 				{
 					type: "image",
@@ -265,7 +269,7 @@ describe("createFileReadExecutor", () => {
 			expect(result).toEqual([
 				{
 					type: "text",
-					text: "Successfully read image",
+					text: `Successfully read image from ${filePath}. The image is attached below as native visual input; analyze it directly.`,
 				},
 				{
 					type: "image",
@@ -308,13 +312,45 @@ describe("createFileReadExecutor", () => {
 				},
 			);
 			expect(result).toEqual([
-				{ type: "text", text: "Successfully read image" },
+				{
+					type: "text",
+					text: `Successfully read image from ${path.join(dir, onDisk)}. The image is attached below as native visual input; analyze it directly.`,
+				},
 				{
 					type: "image",
 					data: pngBytes.toString("base64"),
 					mediaType: "image/png",
 				},
 			]);
+		} finally {
+			await fs.rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("rejects images that cannot fit within the provider base64 limit", async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agents-file-read-"));
+		const filePath = path.join(dir, "too-large.png");
+		await fs.writeFile(
+			filePath,
+			Buffer.alloc(imageFileMaxDecodedBytesForBase64Limit() + 1),
+		);
+
+		try {
+			const readFile = createFileReadExecutor();
+
+			await expect(
+				readFile(
+					{ path: filePath },
+					{
+						agentId: "agent-1",
+						conversationId: "conv-1",
+						iteration: 1,
+						metadata: { modelSupportsImages: true },
+					},
+				),
+			).rejects.toThrow(
+				`provider base64 limit: ${DEFAULT_MAX_IMAGE_BASE64_BYTES} bytes`,
+			);
 		} finally {
 			await fs.rm(dir, { recursive: true, force: true });
 		}

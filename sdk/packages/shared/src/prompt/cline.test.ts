@@ -13,6 +13,14 @@ const BASE_OPTIONS = {
 };
 
 describe("buildClineSystemPrompt mode instructions", () => {
+	it("directs agents to inspect disk images through native vision", () => {
+		const prompt = buildClineSystemPrompt({ ...BASE_OPTIONS, mode: "act" });
+		expect(prompt).toContain(
+			"read those paths with read_files. It sends them to a vision-capable model as native image input",
+		);
+		expect(prompt).toContain("do not use OCR, Tesseract");
+	});
+
 	it("explains the user_input mode attribute in act mode", () => {
 		const prompt = buildClineSystemPrompt({ ...BASE_OPTIONS, mode: "act" });
 		expect(prompt).toContain(MODE_TAG_INSTRUCTIONS);

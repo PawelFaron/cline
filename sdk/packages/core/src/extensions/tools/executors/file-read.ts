@@ -8,7 +8,11 @@ import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { createInterface } from "node:readline";
-import type { AgentToolContext } from "@cline/shared";
+import {
+	type AgentToolContext,
+	DEFAULT_MAX_IMAGE_BASE64_BYTES,
+	imageFileMaxDecodedBytesForBase64Limit,
+} from "@cline/shared";
 import { resolveExistingFilePath } from "@cline/shared/storage";
 import type { ReadFileRequest } from "../schemas";
 import type { FileReadExecutor } from "../types";
@@ -25,6 +29,11 @@ const IMAGE_MEDIA_TYPES = new Map<string, string>([
 	[".jpeg", "image/jpeg"],
 	[".webp", "image/webp"],
 ]);
+
+// Keep filesystem reads within the same encoded-image limit enforced when the
+// provider request is built. Reading a larger image would only base64-encode it
+// and then replace it with an omission marker downstream.
+const MAX_PROVIDER_IMAGE_FILE_BYTES = imageFileMaxDecodedBytesForBase64Limit();
 
 /**
  * Options for the file read executor
@@ -229,9 +238,13 @@ export function createFileReadExecutor(
 		}
 
 		if (imageMediaType) {
-			if (stat.size > maxFileSizeBytes) {
+			const maxImageFileSizeBytes = Math.min(
+				maxFileSizeBytes,
+				MAX_PROVIDER_IMAGE_FILE_BYTES,
+			);
+			if (stat.size > maxImageFileSizeBytes) {
 				throw new Error(
-					`Image file too large: ${stat.size} bytes (max: ${maxFileSizeBytes} bytes).`,
+					`Image file too large: ${stat.size} bytes (max: ${maxImageFileSizeBytes} bytes; provider base64 limit: ${DEFAULT_MAX_IMAGE_BASE64_BYTES} bytes).`,
 				);
 			}
 			if (context.metadata?.modelSupportsImages !== true) {
@@ -241,7 +254,7 @@ export function createFileReadExecutor(
 			return [
 				{
 					type: "text",
-					text: "Successfully read image",
+					text: `Successfully read image from ${resolvedPath}. The image is attached below as native visual input; analyze it directly.`,
 				},
 				{
 					type: "image",

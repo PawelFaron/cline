@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, it } from "mocha"
 import { FileContextTracker } from "@core/context/context-tracking/FileContextTracker"
 import * as extractTextModule from "@integrations/misc/extract-text"
 import { UrlContentFetcher } from "@services/browser/UrlContentFetcher"
@@ -6,6 +5,7 @@ import * as gitModule from "@utils/git"
 import { expect } from "chai"
 import * as fs from "fs"
 import * as isBinaryFileModule from "isbinaryfile"
+import { afterEach, beforeEach, describe, it } from "mocha"
 import * as path from "path"
 import * as sinon from "sinon"
 import { HostProvider } from "@/hosts/host-provider"
@@ -97,7 +97,7 @@ console.log('Hello World');
 			expect(result).to.equal(expectedOutput)
 		})
 
-		it("should handle binary files", async () => {
+		it("should direct image mentions to native visual reading", async () => {
 			const text = "Check @/image.png"
 
 			fsStatStub.resolves({ isFile: () => true, isDirectory: () => false })
@@ -108,10 +108,21 @@ console.log('Hello World');
 			const expectedOutput = `Check 'image.png' (see below for file content)
 
 <file_content path="image.png">
-(Binary file, unable to display content)
+(Image file. To inspect it visually, call read_files with the absolute path "/test/project/image.png". It will attach the image as native visual input.)
 </file_content>`
 
 			expect(result).to.equal(expectedOutput)
+		})
+
+		it("should keep the generic message for non-image binary files", async () => {
+			const text = "Check @/archive.zip"
+
+			fsStatStub.resolves({ isFile: () => true, isDirectory: () => false })
+			isBinaryFileStub.resolves(true)
+
+			const result = await parseMentions(text, cwd, urlContentFetcherStub)
+
+			expect(result).to.contain("(Binary file, unable to display content)")
 		})
 
 		it("should handle file read errors", async () => {
